@@ -13,6 +13,8 @@
     "@tailwindcss/vite": "^4.3.3",
     "axios": "^1.19.0",
     "i18next": "^26.4.0",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.5.438",
     "prop-types": "^15.8.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
