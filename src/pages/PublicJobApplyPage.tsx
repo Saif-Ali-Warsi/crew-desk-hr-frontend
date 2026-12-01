@@ -64,7 +64,6 @@ function extractWorkExperience(text: string): WorkEntry[] {
   const entries: WorkEntry[] = [];
   let inExperienceSection = false;
 
-  // Example: Tradexa Technologies – Senior Frontend Developer   2020 – 2026
   const rolePattern =
     /^(.+?)\s+[-–—]\s+(.+?)\s+(\d{4})\s*[-–—]\s*(\d{4}|present|current)$/i;
 
@@ -213,7 +212,6 @@ function extractSkills(text: string): string[] {
       break;
     }
 
-    // "State Management: Context API, Redux" → "Context API, Redux"
     const values = line.replace(/^[^:,]+:\s*/, "");
 
     for (const item of values.split(/[,;•]/)) {
@@ -230,6 +228,28 @@ function extractSkills(text: string): string[] {
   return skills;
 }
 
+function createWorkEntry(): WorkEntry {
+  return {
+    id: crypto.randomUUID(),
+    company: "",
+    jobTitle: "",
+    startDate: "",
+    endDate: "",
+  };
+}
+
+function createEducationEntry(): EducationEntry {
+  return {
+    id: crypto.randomUUID(),
+    qualification: "",
+    institution: "",
+    startYear: "",
+    endYear: "",
+  };
+}
+
+const MAX_RESUME_BYTES = 1_000_000; // 1 MB
+
 function PublicJobApplyPage() {
   const { jobId } = useParams<{ jobId: string }>();
   const navigate = useNavigate();
@@ -244,8 +264,12 @@ function PublicJobApplyPage() {
 
   const [experienceYears, setExperienceYears] = useState("");
   const [skillsText, setSkillsText] = useState("");
-  const [workExperience, setWorkExperience] = useState<WorkEntry[]>([]);
-  const [education, setEducation] = useState<EducationEntry[]>([]);
+  const [workExperience, setWorkExperience] = useState<WorkEntry[]>(() => [
+    createWorkEntry(),
+  ]);
+  const [education, setEducation] = useState<EducationEntry[]>(() => [
+    createEducationEntry(),
+  ]);
 
   const [profileLinks, setProfileLinks] = useState({
     portfolioUrl: "",
@@ -283,6 +307,10 @@ function PublicJobApplyPage() {
       setNotice("Please choose a PDF or DOCX file.");
       return;
     }
+    if (file.size > MAX_RESUME_BYTES) {
+      setNotice("This résumé exceeds 1 MB. Please choose a smaller file.");
+      return;
+    }
     setAttachment(file);
     if (!autofill) {
       setNotice("File selected. Fill in your details below.");
@@ -313,18 +341,34 @@ function PublicJobApplyPage() {
       const parsedEducation = extractEducation(text);
 
       if (parsedEducation.length > 0) {
-        setEducation((previous) =>
-          previous.length > 0 ? previous : parsedEducation,
-        );
+        setEducation((previous) => {
+          const hasDetails = previous.some((row) =>
+            [
+              row.qualification,
+              row.institution,
+              row.startYear,
+              row.endYear,
+            ].some((value) => value.trim() !== ""),
+          );
+
+          return hasDetails ? previous : parsedEducation;
+        });
       }
 
       const parsedExperience = extractWorkExperience(text);
 
       if (parsedExperience.length > 0) {
-        setWorkExperience((previous) =>
-          previous.length > 0 ? previous : parsedExperience,
-        );
+        setWorkExperience((previous) => {
+          const hasDetails = previous.some((row) =>
+            [row.company, row.jobTitle, row.startDate, row.endDate].some(
+              (value) => value.trim() !== "",
+            ),
+          );
+
+          return hasDetails ? previous : parsedExperience;
+        });
       }
+
       setFormData((previous) => ({
         ...previous,
         firstName: previous.firstName || fields.firstName || "",
@@ -382,6 +426,24 @@ function PublicJobApplyPage() {
       setLoading(false);
     }
   };
+
+  function removeCompany(id: string) {
+    const blank = createWorkEntry();
+
+    setWorkExperience((previous) => {
+      const remaining = previous.filter((row) => row.id !== id);
+      return remaining.length > 0 ? remaining : [blank];
+    });
+  }
+
+  function removeQualification(id: string) {
+    const blank = createEducationEntry();
+
+    setEducation((previous) => {
+      const remaining = previous.filter((row) => row.id !== id);
+      return remaining.length > 0 ? remaining : [blank];
+    });
+  }
 
   if (success) {
     return (
@@ -518,6 +580,11 @@ function PublicJobApplyPage() {
                 {reading ? "Reading résumé…" : "Easy Apply with résumé"}
               </button>
 
+              <p className="text-xs text-slate-500">
+                Choose a PDF or DOCX résumé, up to 1 MB, to autofill your
+                details.
+              </p>
+
               <fieldset disabled={loading} className="space-y-2">
                 <legend className="text-xs font-semibold uppercase tracking-wider text-slate-700">
                   Résumé file
@@ -529,7 +596,9 @@ function PublicJobApplyPage() {
                       ? "Choose a different résumé"
                       : "Choose a résumé"}
                   </span>
-                  <span className="text-xs text-slate-500">PDF or DOCX</span>
+                  <span className="text-xs text-slate-500">
+                    PDF or DOCX · Maximum 1 MB
+                  </span>
 
                   <input
                     type="file"
@@ -560,51 +629,6 @@ function PublicJobApplyPage() {
                   </div>
                 )}
               </fieldset>
-
-              {(
-                [
-                  {
-                    name: "portfolioUrl",
-                    label: "Portfolio URL",
-                    placeholder: "https://yourportfolio.com",
-                  },
-                  {
-                    name: "linkedinUrl",
-                    label: "LinkedIn profile URL",
-                    placeholder: "https://www.linkedin.com/in/username",
-                  },
-                  {
-                    name: "githubUrl",
-                    label: "GitHub profile URL",
-                    placeholder: "https://github.com/username",
-                  },
-                ] as const
-              ).map(({ name, label, placeholder }) => (
-                <div key={name}>
-                  <label
-                    htmlFor={name}
-                    className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
-                  >
-                    {label}
-                  </label>
-
-                  <input
-                    id={name}
-                    name={name}
-                    type="url"
-                    value={profileLinks[name]}
-                    placeholder={placeholder}
-                    onChange={(event) => {
-                      const value = event.currentTarget.value;
-                      setProfileLinks((previous) => ({
-                        ...previous,
-                        [name]: value,
-                      }));
-                    }}
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#009689] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#009689]/10"
-                  />
-                </div>
-              ))}
 
               <p role="status" className="empty:hidden text-sm text-slate-600">
                 {notice}
@@ -763,31 +787,38 @@ function PublicJobApplyPage() {
                       ))}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setWorkExperience((previous) =>
-                          previous.filter((row) => row.id !== entry.id),
-                        )
-                      }
-                      className="text-sm text-rose-700 underline"
-                    >
-                      Remove company
-                    </button>
+                    {(workExperience.length > 1 ||
+                      [
+                        entry.company,
+                        entry.jobTitle,
+                        entry.startDate,
+                        entry.endDate,
+                      ].some((value) => value.trim() !== "")) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const blank = createWorkEntry();
+                          setWorkExperience((previous) =>
+                            previous.length === 1
+                              ? [blank]
+                              : previous.filter((row) => row.id !== entry.id),
+                          );
+                        }}
+                        className="text-sm text-rose-700 underline"
+                      >
+                        {workExperience.length === 1
+                          ? "Clear company"
+                          : "Remove company"}
+                      </button>
+                    )}
                   </div>
                 ))}
 
                 <button
                   type="button"
                   onClick={() => {
-                    const entry: WorkEntry = {
-                      id: crypto.randomUUID(),
-                      company: "",
-                      jobTitle: "",
-                      startDate: "",
-                      endDate: "",
-                    };
-                    setWorkExperience((previous) => [...previous, entry]);
+                    const blank = createWorkEntry();
+                    setWorkExperience((previous) => [...previous, blank]);
                   }}
                   className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
                 >
@@ -848,32 +879,38 @@ function PublicJobApplyPage() {
                       ))}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEducation((previous) =>
-                          previous.filter((row) => row.id !== entry.id),
-                        )
-                      }
-                      className="text-sm text-rose-700 underline"
-                    >
-                      Remove qualification
-                    </button>
+                    {(education.length > 1 ||
+                      [
+                        entry.qualification,
+                        entry.institution,
+                        entry.startYear,
+                        entry.endYear,
+                      ].some((value) => value.trim() !== "")) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const blank = createEducationEntry();
+                          setEducation((previous) =>
+                            previous.length === 1
+                              ? [blank]
+                              : previous.filter((row) => row.id !== entry.id),
+                          );
+                        }}
+                        className="text-sm text-rose-700 underline"
+                      >
+                        {education.length === 1
+                          ? "Clear qualification"
+                          : "Remove qualification"}
+                      </button>
+                    )}
                   </div>
                 ))}
 
                 <button
                   type="button"
                   onClick={() => {
-                    const entry: EducationEntry = {
-                      id: crypto.randomUUID(),
-                      qualification: "",
-                      institution: "",
-                      startYear: "",
-                      endYear: "",
-                    };
-
-                    setEducation((previous) => [...previous, entry]);
+                    const blank = createEducationEntry();
+                    setEducation((previous) => [...previous, blank]);
                   }}
                   className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
                 >
@@ -881,19 +918,50 @@ function PublicJobApplyPage() {
                 </button>
               </fieldset>
 
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
-                  Resume / Portfolio Link
-                </label>
-                <input
-                  type="url"
-                  name="resumeUrl"
-                  value={formData.resumeUrl}
-                  onChange={handleChange}
-                  className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-3 text-sm text-slate-900 transition-all placeholder:text-slate-400 focus:border-[#009689] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#009689]/10"
-                  placeholder="https://linkedin.com/in/username"
-                />
-              </div>
+              {(
+                [
+                  {
+                    name: "portfolioUrl",
+                    label: "Portfolio URL",
+                    placeholder: "https://yourportfolio.com",
+                  },
+                  {
+                    name: "linkedinUrl",
+                    label: "LinkedIn profile URL",
+                    placeholder: "https://www.linkedin.com/in/username",
+                  },
+                  {
+                    name: "githubUrl",
+                    label: "GitHub profile URL",
+                    placeholder: "https://github.com/username",
+                  },
+                ] as const
+              ).map(({ name, label, placeholder }) => (
+                <div key={name}>
+                  <label
+                    htmlFor={name}
+                    className="block text-xs font-semibold uppercase tracking-wider text-slate-700"
+                  >
+                    {label}
+                  </label>
+
+                  <input
+                    id={name}
+                    name={name}
+                    type="url"
+                    value={profileLinks[name]}
+                    placeholder={placeholder}
+                    onChange={(event) => {
+                      const value = event.currentTarget.value;
+                      setProfileLinks((previous) => ({
+                        ...previous,
+                        [name]: value,
+                      }));
+                    }}
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#009689] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#009689]/10"
+                  />
+                </div>
+              ))}
 
               <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-6">
                 <button
