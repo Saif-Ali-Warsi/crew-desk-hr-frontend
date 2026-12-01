@@ -6,6 +6,106 @@ type CandidateDetails = Partial<
   Record<"firstName" | "lastName" | "email" | "phone", string>
 >;
 
+type WorkEntry = {
+  id: string;
+  company: string;
+  jobTitle: string;
+  startDate: string;
+  endDate: string;
+};
+
+type EducationEntry = {
+  id: string;
+  qualification: string;
+  institution: string;
+  startYear: string;
+  endYear: string;
+};
+
+function extractEducation(text: string): EducationEntry[] {
+  const lines = text.split(/\r?\n/).map((line) => line.trim());
+  const headingIndex = lines.findIndex((line) =>
+    /^(?:education|academic qualifications)\s*:?$/i.test(line),
+  );
+
+  if (headingIndex === -1) return [];
+
+  const entries: EducationEntry[] = [];
+  const entryPattern =
+    /^(.+?)\s+[–—-]\s+(.+?)\s+(\d{4})\s*[–—-]\s*(\d{4}|present|ongoing)$/i;
+
+  for (const line of lines.slice(headingIndex + 1)) {
+    if (
+      /^(?:skills|core skills|projects|key projects|certifications|professional experience)\s*:?$/i.test(
+        line,
+      )
+    ) {
+      break;
+    }
+
+    const match = line.match(entryPattern);
+    if (!match) continue;
+
+    const [, qualification, institution, startYear, endYear] = match;
+
+    entries.push({
+      id: crypto.randomUUID(),
+      qualification: qualification.trim(),
+      institution: institution.trim(),
+      startYear,
+      endYear,
+    });
+  }
+
+  return entries;
+}
+
+function extractWorkExperience(text: string): WorkEntry[] {
+  const entries: WorkEntry[] = [];
+  let inExperienceSection = false;
+
+  // Example: Tradexa Technologies – Senior Frontend Developer   2020 – 2026
+  const rolePattern =
+    /^(.+?)\s+[-–—]\s+(.+?)\s+(\d{4})\s*[-–—]\s*(\d{4}|present|current)$/i;
+
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    if (
+      /^(?:professional experience|work experience|employment history|experience):?$/i.test(
+        line,
+      )
+    ) {
+      inExperienceSection = true;
+      continue;
+    }
+
+    if (!inExperienceSection) continue;
+    if (
+      /^(?:key projects|projects|education|certifications|skills):?$/i.test(
+        line,
+      )
+    )
+      break;
+
+    const match = line.match(rolePattern);
+    if (!match) continue;
+
+    const [, company, jobTitle, startDate, endDate] = match;
+
+    entries.push({
+      id: crypto.randomUUID(),
+      company: company.trim(),
+      jobTitle: jobTitle.trim(),
+      startDate,
+      endDate,
+    });
+  }
+
+  return entries;
+}
+
 function extractContactDetails(text: string): CandidateDetails {
   const fields: CandidateDetails = {};
   const header = text
@@ -144,6 +244,8 @@ function PublicJobApplyPage() {
 
   const [experienceYears, setExperienceYears] = useState("");
   const [skillsText, setSkillsText] = useState("");
+  const [workExperience, setWorkExperience] = useState<WorkEntry[]>([]);
+  const [education, setEducation] = useState<EducationEntry[]>([]);
 
   const [profileLinks, setProfileLinks] = useState({
     portfolioUrl: "",
@@ -205,6 +307,22 @@ function PublicJobApplyPage() {
       if (skills.length > 0) {
         setSkillsText((previous) =>
           previous.trim() ? previous : skills.join(", "),
+        );
+      }
+
+      const parsedEducation = extractEducation(text);
+
+      if (parsedEducation.length > 0) {
+        setEducation((previous) =>
+          previous.length > 0 ? previous : parsedEducation,
+        );
+      }
+
+      const parsedExperience = extractWorkExperience(text);
+
+      if (parsedExperience.length > 0) {
+        setWorkExperience((previous) =>
+          previous.length > 0 ? previous : parsedExperience,
         );
       }
       setFormData((previous) => ({
@@ -591,6 +709,177 @@ function PublicJobApplyPage() {
                   className="mt-1.5 w-full rounded-xl border border-slate-200 px-3.5 py-3 text-sm"
                 />
               </div>
+
+              <fieldset className="space-y-3">
+                <legend className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                  Work experience
+                </legend>
+
+                {workExperience.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="space-y-3 rounded-xl border border-slate-200 p-4"
+                  >
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {(
+                        [
+                          [
+                            "company",
+                            "Company name",
+                            "e.g. Tradexa Technologies",
+                          ],
+                          [
+                            "jobTitle",
+                            "Job title",
+                            "e.g. Senior Frontend Developer",
+                          ],
+                          ["startDate", "Start date", "e.g. 2020 or Apr 2020"],
+                          ["endDate", "End date", "e.g. 2026 or Present"],
+                        ] as const
+                      ).map(([field, label, placeholder]) => (
+                        <label
+                          key={field}
+                          className="block text-sm text-slate-700"
+                        >
+                          {label}
+                          <input
+                            type="text"
+                            value={entry[field]}
+                            placeholder={placeholder}
+                            onChange={(event) => {
+                              const value = event.currentTarget.value;
+
+                              setWorkExperience((previous) =>
+                                previous.map((row) =>
+                                  row.id === entry.id
+                                    ? { ...row, [field]: value }
+                                    : row,
+                                ),
+                              );
+                            }}
+                            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2"
+                          />
+                        </label>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setWorkExperience((previous) =>
+                          previous.filter((row) => row.id !== entry.id),
+                        )
+                      }
+                      className="text-sm text-rose-700 underline"
+                    >
+                      Remove company
+                    </button>
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const entry: WorkEntry = {
+                      id: crypto.randomUUID(),
+                      company: "",
+                      jobTitle: "",
+                      startDate: "",
+                      endDate: "",
+                    };
+                    setWorkExperience((previous) => [...previous, entry]);
+                  }}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+                >
+                  Add company
+                </button>
+              </fieldset>
+
+              <fieldset className="space-y-3">
+                <legend className="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                  Education
+                </legend>
+
+                {education.map((entry) => (
+                  <div
+                    key={entry.id}
+                    className="space-y-3 rounded-xl border border-slate-200 p-4"
+                  >
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      {(
+                        [
+                          [
+                            "qualification",
+                            "Degree or qualification",
+                            "e.g. MCA",
+                          ],
+                          [
+                            "institution",
+                            "University or institution",
+                            "e.g. Bharati Vidyapeeth University",
+                          ],
+                          ["startYear", "Start year", "e.g. 2016"],
+                          ["endYear", "End year", "e.g. 2018 or Ongoing"],
+                        ] as const
+                      ).map(([field, label, placeholder]) => (
+                        <label
+                          key={field}
+                          className="block text-sm text-slate-700"
+                        >
+                          {label}
+                          <input
+                            type="text"
+                            value={entry[field]}
+                            placeholder={placeholder}
+                            onChange={(event) => {
+                              const value = event.currentTarget.value;
+
+                              setEducation((previous) =>
+                                previous.map((row) =>
+                                  row.id === entry.id
+                                    ? { ...row, [field]: value }
+                                    : row,
+                                ),
+                              );
+                            }}
+                            className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2"
+                          />
+                        </label>
+                      ))}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEducation((previous) =>
+                          previous.filter((row) => row.id !== entry.id),
+                        )
+                      }
+                      className="text-sm text-rose-700 underline"
+                    >
+                      Remove qualification
+                    </button>
+                  </div>
+                ))}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const entry: EducationEntry = {
+                      id: crypto.randomUUID(),
+                      qualification: "",
+                      institution: "",
+                      startYear: "",
+                      endYear: "",
+                    };
+
+                    setEducation((previous) => [...previous, entry]);
+                  }}
+                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold"
+                >
+                  Add education
+                </button>
+              </fieldset>
 
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700">
