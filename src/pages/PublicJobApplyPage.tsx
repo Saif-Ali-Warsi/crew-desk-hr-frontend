@@ -259,7 +259,6 @@ function PublicJobApplyPage() {
     lastName: "",
     email: "",
     phone: "",
-    resumeUrl: "",
   });
 
   const [experienceYears, setExperienceYears] = useState("");
