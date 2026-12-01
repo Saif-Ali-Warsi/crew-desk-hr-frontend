@@ -413,7 +413,53 @@ function PublicJobApplyPage() {
       setLoading(true);
       setError(null);
 
-      const result = await applyForJob(jobId, formData);
+      const result = await applyForJob(jobId, {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim() || undefined,
+
+        portfolioUrl: profileLinks.portfolioUrl.trim() || undefined,
+        linkedinUrl: profileLinks.linkedinUrl.trim() || undefined,
+        githubUrl: profileLinks.githubUrl.trim() || undefined,
+
+        experienceYears:
+          experienceYears.trim() === "" ? undefined : Number(experienceYears),
+
+        skills: skillsText
+          .split(",")
+          .map((skill) => skill.trim())
+          .filter(Boolean),
+
+        workExperience: workExperience
+          .filter((row) =>
+            [row.company, row.jobTitle, row.startDate, row.endDate].some(
+              (value) => value.trim() !== "",
+            ),
+          )
+          .map((row) => ({
+            company: row.company.trim(),
+            jobTitle: row.jobTitle.trim(),
+            startDate: row.startDate.trim() || undefined,
+            endDate: row.endDate.trim() || undefined,
+          })),
+
+        education: education
+          .filter((row) =>
+            [
+              row.qualification,
+              row.institution,
+              row.startYear,
+              row.endYear,
+            ].some((value) => value.trim() !== ""),
+          )
+          .map((row) => ({
+            qualification: row.qualification.trim(),
+            institution: row.institution.trim(),
+            startYear: row.startYear.trim() || undefined,
+            endYear: row.endYear.trim() || undefined,
+          })),
+      });
 
       if (result.success) {
         setSuccess(true);

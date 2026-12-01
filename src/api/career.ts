@@ -5,7 +5,23 @@ export interface ApplyJobPayload {
   lastName: string;
   email: string;
   phone?: string;
-  resumeUrl?: string;
+  portfolioUrl?: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+  experienceYears?: number;
+  skills?: string[];
+  workExperience?: {
+    company: string;
+    jobTitle: string;
+    startDate?: string;
+    endDate?: string;
+  }[];
+  education?: {
+    qualification: string;
+    institution: string;
+    startYear?: string;
+    endYear?: string;
+  }[];
 }
 
 export interface ApplyJobResponse {
@@ -26,16 +42,21 @@ export interface ApplyJobResponse {
     status: string;
     createdAt: string;
     updatedAt: string;
+    portfolioUrl: string | null;
+    linkedinUrl: string | null;
+    githubUrl: string | null;
+    experienceYears: number | null;
+    skills: string[];
   };
 }
 
 export const applyForJob = async (
   jobId: string,
-  payload: ApplyJobPayload
+  payload: ApplyJobPayload,
 ): Promise<ApplyJobResponse> => {
   const response = await api.post<ApplyJobResponse>(
     `/careers/jobs/${jobId}/apply`,
-    payload
+    payload,
   );
 
   return response.data;
