@@ -7,11 +7,7 @@ export type CandidateStatus =
   | "HIRED"
   | "REJECTED";
 
-export type EmploymentType =
-  | "FULL_TIME"
-  | "PART_TIME"
-  | "CONTRACT"
-  | "INTERN";
+export type EmploymentType = "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERN";
 
 export interface Candidate {
   id: string;
@@ -24,13 +20,43 @@ export interface Candidate {
   designation: string | null;
   employmentType: EmploymentType | null;
   joiningDate: string | null;
-  resumeUrl: string | null;
   status: CandidateStatus;
   createdAt: string;
   updatedAt: string;
   job: {
     title: string;
   };
+
+  experienceYears?: number | null;
+  skills?: string[];
+  portfolioUrl?: string | null;
+  linkedinUrl?: string | null;
+  githubUrl?: string | null;
+  resumeUrl?: string | null;
+
+  resume?: { filename: string } | null;
+
+  workExperience?: {
+    id: string;
+    company: string;
+    jobTitle: string;
+    startDate: string | null;
+    endDate: string | null;
+  }[];
+
+  education?: {
+    id: string;
+    qualification: string;
+    institution: string;
+    startYear: string | null;
+    endYear: string | null;
+  }[];
+
+  applicationAnswers?: {
+    questionId: string;
+    label: string;
+    answer: string | string[];
+  }[];
 }
 
 export interface CandidatePagination {

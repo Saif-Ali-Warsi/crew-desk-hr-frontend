@@ -5,7 +5,24 @@ export interface ApplyJobPayload {
   lastName: string;
   email: string;
   phone?: string;
-  resumeUrl?: string;
+  portfolioUrl?: string;
+  linkedinUrl?: string;
+  githubUrl?: string;
+  experienceYears?: number;
+  skills?: string[];
+  workExperience?: {
+    company: string;
+    jobTitle: string;
+    startDate?: string;
+    endDate?: string;
+  }[];
+  education?: {
+    qualification: string;
+    institution: string;
+    startYear?: string;
+    endYear?: string;
+  }[];
+  applicationAnswers?: { questionId: string; answer: string | string[] }[];
 }
 
 export interface ApplyJobResponse {
@@ -26,17 +43,33 @@ export interface ApplyJobResponse {
     status: string;
     createdAt: string;
     updatedAt: string;
+    portfolioUrl: string | null;
+    linkedinUrl: string | null;
+    githubUrl: string | null;
+    experienceYears: number | null;
+    skills: string[];
   };
 }
 
 export const applyForJob = async (
   jobId: string,
-  payload: ApplyJobPayload
+  payload: ApplyJobPayload,
+  resume?: File | null,
 ): Promise<ApplyJobResponse> => {
-  const response = await api.post<ApplyJobResponse>(
-    `/careers/jobs/${jobId}/apply`,
-    payload
-  );
+  const url = `/careers/jobs/${jobId}/apply`;
 
+  if (resume) {
+    const body = new FormData();
+    body.append("application", JSON.stringify(payload));
+    body.append("resume", resume);
+
+    const response = await api.post<ApplyJobResponse>(url, body, {
+      headers: { "Content-Type": undefined },
+    });
+
+    return response.data;
+  }
+
+  const response = await api.post<ApplyJobResponse>(url, payload);
   return response.data;
 };

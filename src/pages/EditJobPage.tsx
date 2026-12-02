@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { getJobById, updateJob } from "../api/jobs";
+import ApplicationQuestionBuilder from "../components/ApplicationQuestionBuilder";
 import type { CreateJobPayload } from "../api/jobs";
 
 import { toast } from "react-toastify";
@@ -58,6 +59,7 @@ function EditJobPage() {
             title: job.title,
             description: job.description,
             location: job.location ?? "",
+            applicationQuestions: job.applicationQuestions,
           });
         }
       } catch (error) {
@@ -77,11 +79,55 @@ function EditJobPage() {
       return;
     }
 
+    const applicationQuestions = formData.applicationQuestions?.map(
+      (question) => {
+        const hasChoices =
+          question.type === "radio" || question.type === "checkbox";
+
+        return {
+          ...question,
+          label: question.label.trim(),
+          options: hasChoices
+            ? question.options.map((option) => option.trim()).filter(Boolean)
+            : [],
+        };
+      },
+    );
+
+    for (const [index, question] of (applicationQuestions ?? []).entries()) {
+      const name = `Question ${index + 1}`;
+
+      if (!question.label) {
+        toast.error(`${name}: enter a question label.`);
+        return;
+      }
+
+      if (question.type === "radio" && question.options.length < 2) {
+        toast.error(`${name}: add at least 2 choices.`);
+        return;
+      }
+
+      if (question.type === "checkbox" && question.options.length < 1) {
+        toast.error(`${name}: add at least 1 choice.`);
+        return;
+      }
+
+      const uniqueOptions = new Set(
+        question.options.map((option) => option.toLowerCase()),
+      );
+
+      if (uniqueOptions.size !== question.options.length) {
+        toast.error(`${name}: each choice must be different.`);
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
       const result = await updateJob(id, {
         ...formData,
+        applicationQuestions,
       });
 
       if (result.success) {
@@ -149,34 +195,39 @@ function EditJobPage() {
               className="mt-1 block w-full rounded-md border px-3 py-2 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-1 border-gray-300 focus:border-teal-500 focus:ring-teal-500"
             />
           </div>
-
-         
         </div>
 
-         <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Description
-            </label>
-            <textarea
-              placeholder="Job description"
-              rows={6}
-              value={formData.description}
-              onChange={(event) =>
-                setFormData({
-                  ...formData,
-                  description: event.target.value,
-                })
-              }
-              className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-1 ${
-                errors.description
-                  ? "border-red-500 focus:border-red-500 focus:ring-red-500"
-                  : "border-gray-300 focus:border-teal-500 focus:ring-teal-500"
-              }`}
-            />
-            {errors.description && (
-              <p className="text-xs text-red-600">{errors.description}</p>
-            )}
-          </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700">
+            Description
+          </label>
+          <textarea
+            placeholder="Job description"
+            rows={6}
+            value={formData.description}
+            onChange={(event) =>
+              setFormData({
+                ...formData,
+                description: event.target.value,
+              })
+            }
+            className={`mt-1 block w-full rounded-md border px-3 py-2 text-sm text-gray-900 placeholder-gray-400 shadow-sm focus:outline-none focus:ring-1 ${
+              errors.description
+                ? "border-red-500 focus:border-red-500 focus:ring-red-500"
+                : "border-gray-300 focus:border-teal-500 focus:ring-teal-500"
+            }`}
+          />
+          {errors.description && (
+            <p className="text-xs text-red-600">{errors.description}</p>
+          )}
+        </div>
+
+        <ApplicationQuestionBuilder
+          questions={formData.applicationQuestions ?? []}
+          onChange={(applicationQuestions) =>
+            setFormData((previous) => ({ ...previous, applicationQuestions }))
+          }
+        />
 
         <div className="pt-3">
           <button

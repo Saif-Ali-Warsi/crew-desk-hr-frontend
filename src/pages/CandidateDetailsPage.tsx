@@ -10,6 +10,7 @@ import {
 } from "../api/candidates";
 import ConfirmModal from "../components/ConfirmModel";
 import { toast } from "react-toastify";
+import CandidateResumeActions from "../components/CandidateResumeActions";
 
 function CandidateDetailsPage() {
   const { id } = useParams<{ id: string }>();
@@ -78,54 +79,54 @@ function CandidateDetailsPage() {
     }
   };
 
+  const handleGenerateOfferLetter = async () => {
+    if (!candidate) return;
 
+    try {
+      setGeneratingOfferLetter(true);
 
- const handleGenerateOfferLetter = async () => {
-  if (!candidate) return;
+      const pdf = await generateOfferLetter(candidate.id);
 
-  try {
-    setGeneratingOfferLetter(true);
+      const pdfUrl = URL.createObjectURL(pdf);
 
-    const pdf = await generateOfferLetter(candidate.id);
+      window.open(pdfUrl, "_blank");
 
-    const pdfUrl = URL.createObjectURL(pdf);
+      toast.success("Offer letter generated successfully.");
 
-    window.open(pdfUrl, "_blank");
-
-    toast.success("Offer letter generated successfully.");
-
-    setTimeout(() => {
-      URL.revokeObjectURL(pdfUrl);
-    }, 60000);
-  } catch (error) {
-    console.error("Failed to generate offer letter:", error);
-    toast.error("Failed to generate offer letter.");
-  } finally {
-    setGeneratingOfferLetter(false);
-  }
-};
-
-const handleMarkAsVerified = async () => {
-  if (!candidate) return;
-
-  try {
-    setVerifying(true);
-
-    const result = await updateCandidate(candidate.id, {
-      status: "VERIFIED",
-    });
-
-    if (result.success) {
-      setCandidate(result.data);
-      toast.success("Signed offer letter verified.");
+      setTimeout(() => {
+        URL.revokeObjectURL(pdfUrl);
+      }, 60000);
+    } catch (error) {
+      console.error("Failed to generate offer letter:", error);
+      toast.error("Failed to generate offer letter.");
+    } finally {
+      setGeneratingOfferLetter(false);
     }
-  } catch (error) {
-    console.error("Failed to verify candidate:", error);
-    toast.error("Failed to verify signed offer letter.");
-  } finally {
-    setVerifying(false);
-  }
-};
+  };
+
+  const handleMarkAsVerified = async () => {
+    if (!candidate) return;
+
+    try {
+      setVerifying(true);
+
+      const result = await updateCandidate(candidate.id, {
+        status: "VERIFIED",
+      });
+
+      if (result.success) {
+        setCandidate((previous) =>
+          previous ? { ...previous, status: result.data.status } : previous,
+        );
+        toast.success("Signed offer letter verified.");
+      }
+    } catch (error) {
+      console.error("Failed to verify candidate:", error);
+      toast.error("Failed to verify signed offer letter.");
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   const handleHire = async () => {
     if (!id) {
@@ -300,6 +301,141 @@ const handleMarkAsVerified = async () => {
           </div>
         </div>
       </div>
+
+      <section className="space-y-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-bold text-gray-900">Application details</h2>
+
+        <dl className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <dt className="text-sm text-gray-500">Total experience</dt>
+            <dd className="mt-1 font-medium">
+              {candidate.experienceYears == null
+                ? "Not provided"
+                : `${candidate.experienceYears} ${candidate.experienceYears === 1 ? "year" : "years"}`}
+            </dd>
+          </div>
+
+          <div>
+            <dt className="text-sm text-gray-500">Uploaded résumé</dt>
+            <dd className="mt-1 break-words font-medium">
+              {candidate.resume ? (
+                <CandidateResumeActions
+                  key={candidate.id}
+                  candidateId={candidate.id}
+                  filename={candidate.resume.filename}
+                />
+              ) : (
+                "No file attached"
+              )}
+            </dd>
+          </div>
+
+          {(
+            [
+              ["Portfolio", candidate.portfolioUrl],
+              ["LinkedIn", candidate.linkedinUrl],
+              ["GitHub", candidate.githubUrl],
+              ["Résumé link", candidate.resumeUrl],
+            ] as const
+          ).map(([label, url]) =>
+            url && /^https?:\/\//i.test(url) ? (
+              <div key={label}>
+                <dt className="text-sm text-gray-500">{label}</dt>
+                <dd className="mt-1">
+                  <a
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all text-sm text-teal-700 underline"
+                  >
+                    {url}
+                  </a>
+                </dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
+
+        <div>
+          <h3 className="mb-2 font-semibold">Skills</h3>
+          {candidate.skills?.length ? (
+            <ul className="flex flex-wrap gap-2">
+              {candidate.skills.map((skill, index) => (
+                <li
+                  key={`${skill}-${index}`}
+                  className="rounded-full bg-teal-50 px-3 py-1 text-sm text-teal-800"
+                >
+                  {skill}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-gray-500">No skills provided.</p>
+          )}
+        </div>
+
+        <div>
+          <h3 className="mb-2 font-semibold">Work experience</h3>
+          {candidate.workExperience?.length ? (
+            <ul className="divide-y divide-gray-100">
+              {candidate.workExperience.map((job) => (
+                <li key={job.id} className="py-2">
+                  <p className="font-medium">
+                    {job.jobTitle} · {job.company}
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    {[job.startDate, job.endDate].filter(Boolean).join(" – ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-gray-500">
+              No work experience provided.
+            </p>
+          )}
+        </div>
+
+        <div>
+          <h3 className="mb-2 font-semibold">Education</h3>
+          {candidate.education?.length ? (
+            <ul className="divide-y divide-gray-100">
+              {candidate.education.map((item) => (
+                <li key={item.id} className="py-2">
+                  <p className="font-medium">{item.qualification}</p>
+                  <p className="text-sm text-gray-600">{item.institution}</p>
+                  <p className="text-sm text-gray-500">
+                    {[item.startYear, item.endYear].filter(Boolean).join(" – ")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-gray-500">No education provided.</p>
+          )}
+        </div>
+
+        {(candidate.applicationAnswers?.length ?? 0) > 0 && (
+          <section className="mt-6">
+            <dl className="mt-3 space-y-3">
+              {candidate.applicationAnswers?.map(
+                ({ questionId, label, answer }) => (
+                  <div key={questionId}>
+                    <dt className="text-sm font-medium text-gray-900">
+                      {label}
+                    </dt>
+                    <dd className="mt-1 whitespace-pre-line text-sm text-gray-600">
+                      {(Array.isArray(answer) ? answer.join(", ") : answer) ||
+                        "No answer provided"}
+                    </dd>
+                  </div>
+                ),
+              )}
+            </dl>
+          </section>
+        )}
+      </section>
+
       {candidate.status === "APPLIED" && (
         <div className="flex items-center justify-between border-t border-gray-100 bg-amber-50 px-6 py-4">
           <div>
@@ -355,66 +491,68 @@ const handleMarkAsVerified = async () => {
       )}
 
       {candidate.status === "OFFER" && (
-  <div className="border-t border-gray-100 bg-emerald-50 px-6 py-4">
-    <div>
-      <p className="text-sm font-semibold text-emerald-800">
-        Candidate is in Offer stage
-      </p>
+        <div className="border-t border-gray-100 bg-emerald-50 px-6 py-4">
+          <div>
+            <p className="text-sm font-semibold text-emerald-800">
+              Candidate is in Offer stage
+            </p>
 
-      <p className="mt-1 text-xs text-emerald-700">
-        Generate the offer letter and send it to the candidate manually.
-        Once the signed offer letter is received and verified, the candidate
-        can be hired.
-      </p>
-    </div>
+            <p className="mt-1 text-xs text-emerald-700">
+              Generate the offer letter and send it to the candidate manually.
+              Once the signed offer letter is received and verified, the
+              candidate can be hired.
+            </p>
+          </div>
 
-    <div className="mt-4 flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        onClick={handleGenerateOfferLetter}
-        disabled={generatingOfferLetter}
-        className="cursor-pointer rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700"
-      >
-      {generatingOfferLetter ? "Generating..." : "Generate Offer Letter"}
-      </button>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleGenerateOfferLetter}
+              disabled={generatingOfferLetter}
+              className="cursor-pointer rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700"
+            >
+              {generatingOfferLetter
+                ? "Generating..."
+                : "Generate Offer Letter"}
+            </button>
 
-      <button
-        type="button"
-        onClick={handleMarkAsVerified}
-        disabled={verifying}
-        className="cursor-pointer rounded-lg border border-emerald-600 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
-      >
-      {verifying ? "Verifying..." : "Mark as Verified"}
-      </button>
-    </div>
-  </div>
-)}
+            <button
+              type="button"
+              onClick={handleMarkAsVerified}
+              disabled={verifying}
+              className="cursor-pointer rounded-lg border border-emerald-600 bg-white px-4 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50"
+            >
+              {verifying ? "Verifying..." : "Mark as Verified"}
+            </button>
+          </div>
+        </div>
+      )}
 
-{candidate.status === "VERIFIED" && (
-  <div className="border-t border-gray-100 bg-blue-50 px-6 py-4">
-    <div>
-      <p className="text-sm font-semibold text-blue-800">
-        Candidate is Verified
-      </p>
+      {candidate.status === "VERIFIED" && (
+        <div className="border-t border-gray-100 bg-blue-50 px-6 py-4">
+          <div>
+            <p className="text-sm font-semibold text-blue-800">
+              Candidate is Verified
+            </p>
 
-      <p className="mt-1 text-xs text-blue-700">
-        The signed offer letter has been received and verified.
-        The candidate is now ready to be hired.
-      </p>
-    </div>
+            <p className="mt-1 text-xs text-blue-700">
+              The signed offer letter has been received and verified. The
+              candidate is now ready to be hired.
+            </p>
+          </div>
 
-    <div className="mt-4">
-      <button
-        type="button"
-        onClick={handleHire}
-        disabled={hiring}
-        className="cursor-pointer rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {hiring ? "Hiring..." : "Hire Candidate"}
-      </button>
-    </div>
-  </div>
-)}
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={handleHire}
+              disabled={hiring}
+              className="cursor-pointer rounded-lg bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {hiring ? "Hiring..." : "Hire Candidate"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {candidate.status === "HIRED" && (
         <div className="border-t border-gray-100 bg-green-50 px-6 py-4">
