@@ -476,8 +476,7 @@ function PublicJobApplyPage() {
         error.response.data?.code === "ALREADY_APPLIED"
       ) {
         setError(
-          error.response.data.message ??
-            "You’ve already applied for this job.",
+          error.response.data.message ?? "You’ve already applied for this job.",
         );
       } else {
         setError("Unable to submit your application. Please try again.");
@@ -991,10 +990,19 @@ function PublicJobApplyPage() {
                     id={name}
                     name={name}
                     type="url"
+                    pattern="https://.+"
+                    title="Enter a full URL starting with https://"
                     value={profileLinks[name]}
                     placeholder={placeholder}
+                    onInvalid={(event) => {
+                      event.currentTarget.setCustomValidity(
+                        `Enter a valid ${label} starting with https://`,
+                      );
+                    }}
                     onChange={(event) => {
-                      const value = event.currentTarget.value;
+                      const input = event.currentTarget;
+                      input.setCustomValidity("");
+                      const value = input.value;
                       setProfileLinks((previous) => ({
                         ...previous,
                         [name]: value,

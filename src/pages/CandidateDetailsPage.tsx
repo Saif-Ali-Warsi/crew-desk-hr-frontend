@@ -10,6 +10,7 @@ import {
 } from "../api/candidates";
 import ConfirmModal from "../components/ConfirmModel";
 import { toast } from "react-toastify";
+import CandidateResumeActions from "../components/CandidateResumeActions";
 
 function CandidateDetailsPage() {
   const { id } = useParams<{ id: string }>();
@@ -317,7 +318,15 @@ function CandidateDetailsPage() {
           <div>
             <dt className="text-sm text-gray-500">Uploaded résumé</dt>
             <dd className="mt-1 break-words font-medium">
-              {candidate.resume?.filename ?? "No file attached"}
+              {candidate.resume ? (
+                <CandidateResumeActions
+                  key={candidate.id}
+                  candidateId={candidate.id}
+                  filename={candidate.resume.filename}
+                />
+              ) : (
+                "No file attached"
+              )}
             </dd>
           </div>
 
