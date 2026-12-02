@@ -414,6 +414,26 @@ function CandidateDetailsPage() {
             <p className="text-sm text-gray-500">No education provided.</p>
           )}
         </div>
+
+        {(candidate.applicationAnswers?.length ?? 0) > 0 && (
+          <section className="mt-6">
+            <dl className="mt-3 space-y-3">
+              {candidate.applicationAnswers?.map(
+                ({ questionId, label, answer }) => (
+                  <div key={questionId}>
+                    <dt className="text-sm font-medium text-gray-900">
+                      {label}
+                    </dt>
+                    <dd className="mt-1 whitespace-pre-line text-sm text-gray-600">
+                      {(Array.isArray(answer) ? answer.join(", ") : answer) ||
+                        "No answer provided"}
+                    </dd>
+                  </div>
+                ),
+              )}
+            </dl>
+          </section>
+        )}
       </section>
 
       {candidate.status === "APPLIED" && (

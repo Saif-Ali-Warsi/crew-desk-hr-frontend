@@ -22,6 +22,7 @@ export interface ApplyJobPayload {
     startYear?: string;
     endYear?: string;
   }[];
+  applicationAnswers?: { questionId: string; answer: string | string[] }[];
 }
 
 export interface ApplyJobResponse {

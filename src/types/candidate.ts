@@ -51,6 +51,12 @@ export interface Candidate {
     startYear: string | null;
     endYear: string | null;
   }[];
+
+  applicationAnswers?: {
+    questionId: string;
+    label: string;
+    answer: string | string[];
+  }[];
 }
 
 export interface CandidatePagination {

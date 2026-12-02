@@ -272,6 +272,7 @@ function PublicJobApplyPage() {
   const [education, setEducation] = useState<EducationEntry[]>(() => [
     createEducationEntry(),
   ]);
+  
 
   const [profileLinks, setProfileLinks] = useState({
     portfolioUrl: "",
@@ -443,6 +444,20 @@ function PublicJobApplyPage() {
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
+    const inputs = new FormData(event.currentTarget);
+
+    const applicationAnswers = questions.map((question) => {
+      const name = `question-${question.id}`;
+
+      return {
+        questionId: question.id,
+        answer:
+          question.type === "checkbox"
+            ? inputs.getAll(name).map(String)
+            : String(inputs.get(name) ?? "").trim(),
+      };
+    });
+
     if (reading || loading) return;
 
     if (!jobId) {
@@ -461,7 +476,7 @@ function PublicJobApplyPage() {
           lastName: formData.lastName.trim(),
           email: formData.email.trim(),
           phone: formData.phone.trim() || undefined,
-
+          applicationAnswers,
           portfolioUrl: profileLinks.portfolioUrl.trim() || undefined,
           linkedinUrl: profileLinks.linkedinUrl.trim() || undefined,
           githubUrl: profileLinks.githubUrl.trim() || undefined,
@@ -1074,7 +1089,7 @@ function PublicJobApplyPage() {
                     const name = `question-${question.id}`;
                     const label = `${question.label}${question.required ? " *" : " (optional)"}`;
                     const inputClass =
-                      "mt-1 block w-full rounded-md border px-3 py-2 text-sm";
+                      "mt-1 w-full rounded-lg border border-slate-200 px-3 py-2";
 
                     if (
                       question.type === "text" ||
