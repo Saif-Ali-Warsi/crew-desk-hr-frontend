@@ -1,10 +1,15 @@
 import api from "./axios";
-import type { Job, JobsResponse, JobResponse } from "../types/job";
+import type {
+  ApplicationQuestion,
+  Job,
+  JobsResponse,
+  JobResponse,
+} from "../types/job";
 
 export const getJobs = async (
   page = 1,
   limit = 10,
-  search = ""
+  search = "",
 ): Promise<JobsResponse> => {
   const response = await api.get<JobsResponse>("/jobs", {
     params: {
@@ -18,7 +23,7 @@ export const getJobs = async (
 };
 
 export const getJobById = async (
-  jobId: string
+  jobId: string,
 ): Promise<{
   success: boolean;
   message: string;
@@ -37,10 +42,11 @@ export interface CreateJobPayload {
   title: string;
   description: string;
   location?: string;
+  applicationQuestions?: ApplicationQuestion[];
 }
 
 export const createJob = async (
-  payload: CreateJobPayload
+  payload: CreateJobPayload,
 ): Promise<{
   success: boolean;
   message: string;
@@ -53,39 +59,30 @@ export const createJob = async (
 
 export const updateJob = async (
   jobId: string,
-  payload: Partial<CreateJobPayload>
+  payload: Partial<CreateJobPayload>,
 ): Promise<{
   success: boolean;
   message: string;
   data: Job;
 }> => {
-  const response = await api.put(
-    `/jobs/${jobId}`,
-    payload
-  );
+  const response = await api.put(`/jobs/${jobId}`, payload);
 
   return response.data;
 };
 
 export const deleteJob = async (
-  jobId: string
+  jobId: string,
 ): Promise<{
   success: boolean;
   message: string;
 }> => {
-  const response = await api.delete(
-    `/jobs/${jobId}`
-  );
+  const response = await api.delete(`/jobs/${jobId}`);
 
   return response.data;
 };
 
-export const getPublicJobById = async (
-  id: string
-): Promise<JobResponse> => {
-  const response = await api.get<JobResponse>(
-    `/careers/jobs/${id}`
-  );
+export const getPublicJobById = async (id: string): Promise<JobResponse> => {
+  const response = await api.get<JobResponse>(`/careers/jobs/${id}`);
 
   return response.data;
 };
@@ -101,11 +98,9 @@ export interface JobQRCodeResponse {
 }
 
 export const getJobQRCode = async (
-  jobId: string
+  jobId: string,
 ): Promise<JobQRCodeResponse> => {
-  const response = await api.get<JobQRCodeResponse>(
-    `/qr/jobs/${jobId}`
-  );
+  const response = await api.get<JobQRCodeResponse>(`/qr/jobs/${jobId}`);
 
   return response.data;
 };

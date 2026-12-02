@@ -3,7 +3,6 @@ export interface Company {
   logo: string | null;
   website: string | null;
 }
-
 export interface Job {
   id: string;
   title: string;
@@ -12,14 +11,13 @@ export interface Job {
   status: "OPEN" | "CLOSED";
   createdAt?: string;
   company?: Company;
+  applicationQuestions?: ApplicationQuestion[];
 }
-
 export interface JobResponse {
   success: boolean;
   message: string;
   data: Job;
 }
-
 export interface JobsResponse {
   success: boolean;
   message: string;
@@ -35,7 +33,6 @@ export interface JobsResponse {
     };
   };
 }
-
 export interface JobPagination {
   page: number;
   limit: number;
@@ -43,4 +40,21 @@ export interface JobPagination {
   totalPages: number;
   hasNext: boolean;
   hasPrevious: boolean;
+}
+
+export type QuestionType = "text" | "textarea" | "radio" | "checkbox";
+
+export type ApplicationQuestion = {
+  id: string;
+  label: string;
+  type: QuestionType;
+  required: boolean;
+  options: string[];
+};
+
+export interface CreateJobPayload {
+  title: string;
+  description: string;
+  location?: string;
+  applicationQuestions?: ApplicationQuestion[];
 }

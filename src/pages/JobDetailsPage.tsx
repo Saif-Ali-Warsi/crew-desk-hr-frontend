@@ -175,7 +175,7 @@ function JobDetailsPage() {
           </Link>
         </div>
 
-         <div className="grid  gap-6 p-6 ">
+        <div className="grid  gap-6 p-6 ">
           <div>
             <dt className="text-xs font-medium uppercase tracking-wider text-gray-400">
               Location
@@ -195,6 +195,55 @@ function JobDetailsPage() {
               {job.description}
             </dd>
           </div>
+        </div>
+
+        <div className="grid  gap-6 p-6 ">
+          {job.applicationQuestions && job.applicationQuestions.length > 0 && (
+            <section className="mt-6 space-y-3">
+              <h2 className="text-base font-semibold text-gray-900">
+                Application questions
+              </h2>
+
+              <ol className="space-y-3">
+                {job.applicationQuestions.map((question, index) => (
+                  <li
+                    key={question.id}
+                    className="rounded-lg border border-gray-200 p-4"
+                  >
+                    <h3 className="text-sm font-semibold text-gray-900">
+                      {index + 1}. {question.label}
+                    </h3>
+
+                    <p className="mt-1 text-xs text-gray-500">
+                      {
+                        {
+                          text: "Short text",
+                          textarea: "Long text",
+                          radio: "Choose one",
+                          checkbox: "Choose one or more",
+                        }[question.type]
+                      }
+                      {" · "}
+                      {question.required ? "Required" : "Optional"}
+                    </p>
+
+                    {question.options.length > 0 && (
+                      <ul className="mt-2 flex flex-wrap gap-2">
+                        {question.options.map((option) => (
+                          <li
+                            key={option}
+                            className="rounded-md bg-gray-100 px-2 py-1 text-xs text-gray-700"
+                          >
+                            {option}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
         </div>
       </div>
     </div>

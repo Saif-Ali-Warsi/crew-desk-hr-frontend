@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createJob, type CreateJobPayload } from "../api/jobs";
 import { toast } from "react-toastify";
+import ApplicationQuestionBuilder from "../components/ApplicationQuestionBuilder";
+
 
 function CreateJobPage() {
   const navigate = useNavigate();
@@ -45,18 +47,62 @@ function CreateJobPage() {
       return;
     }
 
+    const applicationQuestions = (formData.applicationQuestions ?? []).map(
+      (question) => {
+        const hasChoices =
+          question.type === "radio" || question.type === "checkbox";
+
+        return {
+          ...question,
+          label: question.label.trim(),
+          options: hasChoices
+            ? question.options.map((option) => option.trim()).filter(Boolean)
+            : [],
+        };
+      },
+    );
+
+    for (const [index, question] of applicationQuestions.entries()) {
+      const name = `Question ${index + 1}`;
+
+      if (!question.label) {
+        toast.error(`${name}: enter a question label.`);
+        return;
+      }
+
+      if (question.type === "radio" || question.type === "checkbox") {
+        const minimum = question.type === "radio" ? 2 : 1;
+
+        if (question.options.length < minimum) {
+          toast.error(
+            `${name}: add at least ${minimum} ${minimum === 1 ? "choice" : "choices"}.`,
+          );
+          return;
+        }
+
+        const uniqueChoices = new Set(
+          question.options.map((option) => option.toLowerCase()),
+        );
+
+        if (uniqueChoices.size !== question.options.length) {
+          toast.error(`${name}: each choice must be different.`);
+          return;
+        }
+      }
+    }
+
     setLoading(true);
 
     try {
-      const result = await createJob(formData);
+      const result = await createJob({ ...formData, applicationQuestions });
 
       if (result.success) {
         navigate("/jobs");
-          toast.success("Job created successfully.");
+        toast.success("Job created successfully.");
       }
     } catch (error) {
       console.error("Failed to create job:", error);
-       toast.error("Failed to create job");
+      toast.error("Failed to create job");
     } finally {
       setLoading(false);
     }
@@ -139,6 +185,13 @@ function CreateJobPage() {
             <p className="text-xs text-red-600">{errors.description}</p>
           )}
         </div>
+
+        <ApplicationQuestionBuilder
+          questions={formData.applicationQuestions ?? []}
+          onChange={(applicationQuestions) =>
+            setFormData((previous) => ({ ...previous, applicationQuestions }))
+          }
+        />
 
         <div className="pt-3">
           <button
