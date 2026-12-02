@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { applyForJob } from "../api/career";
 import axios from "axios";
+import { getPublicJobById } from "../api/jobs";
+import type { Job } from "../types/job";
 
 type CandidateDetails = Partial<
   Record<"firstName" | "lastName" | "email" | "phone", string>
@@ -287,12 +289,50 @@ function PublicJobApplyPage() {
   const [attachment, setAttachment] = useState<File | null>(null);
   const [notice, setNotice] = useState("");
 
+  const [job, setJob] = useState<Job | null>(null);
+  const [jobError, setJobError] = useState("");
+
+  const questions = job?.applicationQuestions ?? [];
+
   useEffect(
     () => () => {
       selection.current += 1;
     },
     [],
   );
+
+  useEffect(() => {
+    let active = true;
+
+    setJob(null);
+    setJobError("");
+
+    if (!jobId) {
+      setJobError("Invalid job link.");
+      return;
+    }
+
+    async function loadJob(id: string) {
+      try {
+        const result = await getPublicJobById(id);
+        if (!active) return;
+
+        if (result.success) {
+          setJob(result.data);
+        } else {
+          setJobError("Unable to load this job.");
+        }
+      } catch {
+        if (active) setJobError("Unable to load this job.");
+      }
+    }
+
+    void loadJob(jobId);
+
+    return () => {
+      active = false;
+    };
+  }, [jobId]);
 
   const chooseResume = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -485,6 +525,18 @@ function PublicJobApplyPage() {
       setLoading(false);
     }
   };
+
+  if (jobError) {
+    return (
+      <p role="alert" className="p-6 text-red-600">
+        {jobError}
+      </p>
+    );
+  }
+
+  if (!job) {
+    return <p className="p-6 text-slate-600">Loading application…</p>;
+  }
 
   if (success) {
     return (
@@ -1012,6 +1064,82 @@ function PublicJobApplyPage() {
                   />
                 </div>
               ))}
+
+              {questions.length > 0 && (
+                <section
+                  className="space-y-5"
+                  aria-labelledby="application-questions"
+                >
+                  {questions.map((question) => {
+                    const name = `question-${question.id}`;
+                    const label = `${question.label}${question.required ? " *" : " (optional)"}`;
+                    const inputClass =
+                      "mt-1 block w-full rounded-md border px-3 py-2 text-sm";
+
+                    if (
+                      question.type === "text" ||
+                      question.type === "textarea"
+                    ) {
+                      return (
+                        <div key={question.id}>
+                          <label htmlFor={name} className="text-sm font-medium">
+                            {label}
+                          </label>
+
+                          {question.type === "textarea" ? (
+                            <textarea
+                              id={name}
+                              name={name}
+                              rows={3}
+                              required={question.required}
+                              className={inputClass}
+                            />
+                          ) : (
+                            <input
+                              id={name}
+                              name={name}
+                              type="text"
+                              required={question.required}
+                              className={inputClass}
+                            />
+                          )}
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <fieldset key={question.id}>
+                        <legend className="text-sm font-medium">{label}</legend>
+                        {/* <p className="mb-2 text-xs text-slate-500">
+                          {question.type === "radio"
+                            ? "Choose one."
+                            : "Choose one or more."}
+                        </p> */}
+
+                        <div className="flex flex-wrap gap-4">
+                          {question.options.map((option) => (
+                            <label
+                              key={option}
+                              className="flex items-center gap-2 text-sm"
+                            >
+                              <input
+                                type={question.type}
+                                name={name}
+                                value={option}
+                                required={
+                                  question.type === "radio" && question.required
+                                }
+                                className="accent-teal-600"
+                              />
+                              {option}
+                            </label>
+                          ))}
+                        </div>
+                      </fieldset>
+                    );
+                  })}
+                </section>
+              )}
 
               <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-6">
                 <button
