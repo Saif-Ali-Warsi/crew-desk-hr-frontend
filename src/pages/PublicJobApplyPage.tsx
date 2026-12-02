@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { applyForJob } from "../api/career";
+import axios from "axios";
 
 type CandidateDetails = Partial<
   Record<"firstName" | "lastName" | "email" | "phone", string>
@@ -413,82 +414,78 @@ function PublicJobApplyPage() {
       setLoading(true);
       setError(null);
 
-      const result = await applyForJob(jobId, {
-        firstName: formData.firstName.trim(),
-        lastName: formData.lastName.trim(),
-        email: formData.email.trim(),
-        phone: formData.phone.trim() || undefined,
+      const result = await applyForJob(
+        jobId,
+        {
+          firstName: formData.firstName.trim(),
+          lastName: formData.lastName.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim() || undefined,
 
-        portfolioUrl: profileLinks.portfolioUrl.trim() || undefined,
-        linkedinUrl: profileLinks.linkedinUrl.trim() || undefined,
-        githubUrl: profileLinks.githubUrl.trim() || undefined,
+          portfolioUrl: profileLinks.portfolioUrl.trim() || undefined,
+          linkedinUrl: profileLinks.linkedinUrl.trim() || undefined,
+          githubUrl: profileLinks.githubUrl.trim() || undefined,
 
-        experienceYears:
-          experienceYears.trim() === "" ? undefined : Number(experienceYears),
+          experienceYears:
+            experienceYears.trim() === "" ? undefined : Number(experienceYears),
 
-        skills: skillsText
-          .split(",")
-          .map((skill) => skill.trim())
-          .filter(Boolean),
+          skills: skillsText
+            .split(",")
+            .map((skill) => skill.trim())
+            .filter(Boolean),
 
-        workExperience: workExperience
-          .filter((row) =>
-            [row.company, row.jobTitle, row.startDate, row.endDate].some(
-              (value) => value.trim() !== "",
-            ),
-          )
-          .map((row) => ({
-            company: row.company.trim(),
-            jobTitle: row.jobTitle.trim(),
-            startDate: row.startDate.trim() || undefined,
-            endDate: row.endDate.trim() || undefined,
-          })),
+          workExperience: workExperience
+            .filter((row) =>
+              [row.company, row.jobTitle, row.startDate, row.endDate].some(
+                (value) => value.trim() !== "",
+              ),
+            )
+            .map((row) => ({
+              company: row.company.trim(),
+              jobTitle: row.jobTitle.trim(),
+              startDate: row.startDate.trim() || undefined,
+              endDate: row.endDate.trim() || undefined,
+            })),
 
-        education: education
-          .filter((row) =>
-            [
-              row.qualification,
-              row.institution,
-              row.startYear,
-              row.endYear,
-            ].some((value) => value.trim() !== ""),
-          )
-          .map((row) => ({
-            qualification: row.qualification.trim(),
-            institution: row.institution.trim(),
-            startYear: row.startYear.trim() || undefined,
-            endYear: row.endYear.trim() || undefined,
-          })),
-      });
+          education: education
+            .filter((row) =>
+              [
+                row.qualification,
+                row.institution,
+                row.startYear,
+                row.endYear,
+              ].some((value) => value.trim() !== ""),
+            )
+            .map((row) => ({
+              qualification: row.qualification.trim(),
+              institution: row.institution.trim(),
+              startYear: row.startYear.trim() || undefined,
+              endYear: row.endYear.trim() || undefined,
+            })),
+        },
+        attachment,
+      );
 
       if (result.success) {
         setSuccess(true);
       }
     } catch (error) {
-      console.error("Failed to apply for job:", error);
-      setError("Unable to submit your application.");
+      if (
+        axios.isAxiosError<{ code?: string; message?: string }>(error) &&
+        error.response?.status === 409 &&
+        error.response.data?.code === "ALREADY_APPLIED"
+      ) {
+        setError(
+          error.response.data.message ??
+            "You’ve already applied for this job.",
+        );
+      } else {
+        setError("Unable to submit your application. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
   };
-
-  function removeCompany(id: string) {
-    const blank = createWorkEntry();
-
-    setWorkExperience((previous) => {
-      const remaining = previous.filter((row) => row.id !== id);
-      return remaining.length > 0 ? remaining : [blank];
-    });
-  }
-
-  function removeQualification(id: string) {
-    const blank = createEducationEntry();
-
-    setEducation((previous) => {
-      const remaining = previous.filter((row) => row.id !== id);
-      return remaining.length > 0 ? remaining : [blank];
-    });
-  }
 
   if (success) {
     return (

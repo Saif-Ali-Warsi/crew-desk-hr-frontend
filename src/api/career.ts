@@ -53,11 +53,22 @@ export interface ApplyJobResponse {
 export const applyForJob = async (
   jobId: string,
   payload: ApplyJobPayload,
+  resume?: File | null,
 ): Promise<ApplyJobResponse> => {
-  const response = await api.post<ApplyJobResponse>(
-    `/careers/jobs/${jobId}/apply`,
-    payload,
-  );
+  const url = `/careers/jobs/${jobId}/apply`;
 
+  if (resume) {
+    const body = new FormData();
+    body.append("application", JSON.stringify(payload));
+    body.append("resume", resume);
+
+    const response = await api.post<ApplyJobResponse>(url, body, {
+      headers: { "Content-Type": undefined },
+    });
+
+    return response.data;
+  }
+
+  const response = await api.post<ApplyJobResponse>(url, payload);
   return response.data;
 };
